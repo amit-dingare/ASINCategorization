@@ -1,0 +1,214 @@
+{
+  "run_at": "2026-12-19T15:03:09",
+  "config": {
+    "seed": 42,
+    "data": {
+      "path": "data/products.csv",
+      "format": "csv",
+      "id_col": "item_id",
+      "title_col": "product_title",
+      "desc_col": "product_desc",
+      "label_col": "product_cat",
+      "timestamp_col": "listing_date",
+      "gt_cols": [
+        "gt_junk_spans",
+        "gt_stuff_types"
+      ]
+    },
+    "synthetic": {
+      "n_rows": 4000,
+      "vague_title_rate": 0.3,
+      "shared_brand_rate": 0.35,
+      "heavy_rate": 0.5,
+      "competing_rate": 0.8,
+      "start_date": "2024-01-01",
+      "end_date": "2025-12-31",
+      "stuff_rate_start": 0.45,
+      "stuff_rate_end": 0.75,
+      "near_dup_rate": 0.03
+    },
+    "split": {
+      "val_frac": 0.15,
+      "test_frac": 0.15,
+      "splits_path": "data/splits.csv"
+    },
+    "eda": {
+      "n_examples": 20,
+      "min_word_count": 3,
+      "foreign_p_label_max": 0.15,
+      "foreign_p_top_min": 0.6,
+      "rule_thresholds": {
+        "list_share": 0.2,
+        "rep_bigram": 0.05,
+        "foreign_share": 0.25,
+        "tail_sim": 0.15,
+        "min_votes": 1
+      },
+      "report_path": "reports/eda.md",
+      "scores_path": "reports/eda_scores.csv",
+      "metrics_path": "reports/eda_metrics.json"
+    },
+    "_config_path": "configs/default.yaml"
+  },
+  "rows_analysed": 3400,
+  "split_counts": {
+    "train": 2800,
+    "val": 600,
+    "test": 600
+  },
+  "split_dates": {
+    "train": [
+      "2024-01-01",
+      "2025-06-16"
+    ],
+    "val": [
+      "2025-05-25",
+      "2025-10-16"
+    ],
+    "test": [
+      "2025-09-11",
+      "2026-02-17"
+    ]
+  },
+  "lengths": {
+    "title_words": {
+      "mean": 10.2,
+      "p05": 4.0,
+      "p25": 6.0,
+      "p50": 10.0,
+      "p75": 13.0,
+      "p95": 18.0,
+      "max": "35"
+    },
+    "desc_words": {
+      "mean": 90.1,
+      "p05": 50.0,
+      "p25": 61.0,
+      "p50": 80.0,
+      "p75": 112.0,
+      "p95": 163.0,
+      "max": "257"
+    },
+    "desc_chars_raw": {
+      "mean": 762.5,
+      "p05": 397.95000000000005,
+      "p25": 565.0,
+      "p50": 692.0,
+      "p75": 919.25,
+      "p95": 1286.0,
+      "max": "2095"
+    }
+  },
+  "class_balance": {
+    "Electronics": 381,
+    "Home & Kitchen": 371,
+    "Clothing, Shoes & Jewelry": 331,
+    "Beauty & Personal Care": 312,
+    "Automotive": 296,
+    "Tools & Home Improvement": 278,
+    "Sports & Outdoors": 257,
+    "Health & Household": 256,
+    "Pet Supplies": 254,
+    "Toys & Games": 254,
+    "Office Products": 219,
+    "Musical Instruments": 191
+  },
+  "imbalance_ratio": 1.99,
+  "duplicates": {
+    "rows_with_dup_title": 222,
+    "rows_with_dup_desc": 212,
+    "rows_with_dup_title_and_desc": 80,
+    "descs_with_conflicting_labels": 0,
+    "near_dup_title_pairs_cos_gt_0.9": 565
+  },
+  "prevalence": {
+    "tag_block_present": 0.26294117647058823,
+    "list_share > 0.2": 0.34941176470588237,
+    "rep_bigram (non-title) > 0.05": 0.41794117647058826,
+    "foreign_share > 0.25": 0.4888235294117647,
+    "tail_sim < 0.15": 0.591764705882353,
+    "rule_flag (>= 1 votes)": 0.7055882352941176
+  },
+  "foreign_word_source_categories": {
+    "Tools & Home Improvement": 7114,
+    "Electronics": 5788,
+    "Health & Household": 5699,
+    "Toys & Games": 4342,
+    "Clothing, Shoes & Jewelry": 3936,
+    "Sports & Outdoors": 3859,
+    "Beauty & Personal Care": 3858,
+    "Home & Kitchen": 3737,
+    "Musical Instruments": 2978,
+    "Office Products": 2789,
+    "Pet Supplies": 2754,
+    "Automotive": 2130
+  },
+  "ground_truth_check": {
+    "gt_stuffed_share": 0.5658823529411765,
+    "gt_mean_junk_word_ratio_when_stuffed": 0.3592421454491035,
+    "signals": {
+      "sig_list_share": {
+        "spearman_vs_junk_ratio": 0.769,
+        "auc_stuffed": 0.83
+      },
+      "sig_tag_blocks": {
+        "spearman_vs_junk_ratio": 0.639,
+        "auc_stuffed": 0.732
+      },
+      "sig_rep_bigram": {
+        "spearman_vs_junk_ratio": 0.473,
+        "auc_stuffed": 0.704
+      },
+      "sig_foreign_share": {
+        "spearman_vs_junk_ratio": 0.881,
+        "auc_stuffed": 0.948
+      },
+      "sig_high_entropy_share": {
+        "spearman_vs_junk_ratio": -0.044,
+        "auc_stuffed": 0.491
+      },
+      "sig_title_desc_sim": {
+        "spearman_vs_junk_ratio": -0.346,
+        "auc_stuffed": 0.67
+      },
+      "sig_tail_sim": {
+        "spearman_vs_junk_ratio": -0.638,
+        "auc_stuffed": 0.809
+      },
+      "sig_rep_trigram": {
+        "spearman_vs_junk_ratio": 0.283,
+        "auc_stuffed": 0.611
+      },
+      "sig_mean_entropy": {
+        "spearman_vs_junk_ratio": -0.098,
+        "auc_stuffed": 0.463
+      },
+      "stuff_score": {
+        "spearman_vs_junk_ratio": 0.771,
+        "auc_stuffed": 0.871
+      }
+    },
+    "rule_flag_precision": 0.7553147144643602,
+    "rule_flag_recall": 0.9417879417879418,
+    "types": {
+      "heavy": 921,
+      "inline": 897,
+      "end_list": 694,
+      "tags": 579,
+      "category_claim": 428,
+      "boilerplate": 406,
+      "repeat": 258,
+      "gift": 247
+    },
+    "rule_flag_recall_by_type": {
+      "heavy": 0.982,
+      "inline": 0.909,
+      "end_list": 0.993,
+      "tags": 1.0,
+      "category_claim": 1.0,
+      "boilerplate": 0.803,
+      "repeat": 0.977,
+      "gift": 0.891
+    }
+  }
+}

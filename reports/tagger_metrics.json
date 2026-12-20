@@ -1,0 +1,809 @@
+{
+  "run_at": "2026-12-19T15:21:16",
+  "config": {
+    "seed": 42,
+    "data": {
+      "path": "data/products.csv",
+      "format": "csv",
+      "id_col": "item_id",
+      "title_col": "product_title",
+      "desc_col": "product_desc",
+      "label_col": "product_cat",
+      "timestamp_col": "listing_date",
+      "gt_cols": [
+        "gt_junk_spans",
+        "gt_stuff_types"
+      ]
+    },
+    "synthetic": {
+      "n_rows": 4000,
+      "vague_title_rate": 0.3,
+      "shared_brand_rate": 0.35,
+      "heavy_rate": 0.5,
+      "competing_rate": 0.8,
+      "start_date": "2024-01-01",
+      "end_date": "2025-12-31",
+      "stuff_rate_start": 0.45,
+      "stuff_rate_end": 0.75,
+      "near_dup_rate": 0.03
+    },
+    "split": {
+      "val_frac": 0.15,
+      "test_frac": 0.15,
+      "splits_path": "data/splits.csv"
+    },
+    "eda": {
+      "n_examples": 20,
+      "min_word_count": 3,
+      "foreign_p_label_max": 0.15,
+      "foreign_p_top_min": 0.6,
+      "rule_thresholds": {
+        "list_share": 0.2,
+        "rep_bigram": 0.05,
+        "foreign_share": 0.25,
+        "tail_sim": 0.15,
+        "min_votes": 1
+      },
+      "report_path": "reports/eda.md",
+      "scores_path": "reports/eda_scores.csv",
+      "metrics_path": "reports/eda_metrics.json"
+    },
+    "weak_labels": {
+      "clean_frac": 0.2,
+      "injections_per_clean": 3,
+      "prior_junk": 0.2,
+      "keep_below": 0.3,
+      "junk_above": 0.7,
+      "weak_weight": 0.5,
+      "desc_vocab_clean_frac": 0.3,
+      "llm": {
+        "enabled": false
+      }
+    },
+    "tagger": {
+      "main": "bert",
+      "threshold": 0.5,
+      "min_real_word_recall": 0.95,
+      "oof_folds": 2,
+      "artifacts_dir": "artifacts/tagger",
+      "cleaned_path": "data/products_cleaned.csv",
+      "report_path": "reports/tagger.md",
+      "metrics_path": "reports/tagger_metrics.json",
+      "lgbm": {
+        "n_estimators": 400,
+        "learning_rate": 0.05,
+        "num_leaves": 63,
+        "min_child_samples": 20,
+        "subsample": 0.8,
+        "subsample_freq": 1,
+        "colsample_bytree": 0.8
+      },
+      "bert": {
+        "model_name": "distilbert/distilbert-base-uncased",
+        "max_length": 384,
+        "chunk_words": 220,
+        "max_title_words": 40,
+        "epochs": 3,
+        "batch_size": 16,
+        "lr": 5e-05,
+        "junk_class_weight": 1.0
+      }
+    },
+    "_config_path": "configs/default.yaml"
+  },
+  "labels": {
+    "n_train_rows": 2800,
+    "n_clean_sources": 560,
+    "n_injected": 1680,
+    "lf_weights": {
+      "tag_block": 3.892,
+      "list_run": 3.892,
+      "foreign": 3.677,
+      "own_category": 3.892,
+      "in_title": 3.892,
+      "repeat": 3.892
+    },
+    "competing_learnt": {
+      "Automotive": [
+        "Tools & Home Improvement",
+        "Musical Instruments",
+        "Pet Supplies"
+      ],
+      "Beauty & Personal Care": [
+        "Health & Household",
+        "Tools & Home Improvement",
+        "Home & Kitchen"
+      ],
+      "Clothing, Shoes & Jewelry": [
+        "Home & Kitchen",
+        "Sports & Outdoors",
+        "Beauty & Personal Care"
+      ],
+      "Electronics": [
+        "Musical Instruments",
+        "Office Products",
+        "Beauty & Personal Care"
+      ],
+      "Health & Household": [
+        "Beauty & Personal Care",
+        "Office Products",
+        "Pet Supplies"
+      ],
+      "Home & Kitchen": [
+        "Sports & Outdoors",
+        "Beauty & Personal Care",
+        "Clothing, Shoes & Jewelry"
+      ],
+      "Musical Instruments": [
+        "Electronics",
+        "Automotive",
+        "Tools & Home Improvement"
+      ],
+      "Office Products": [
+        "Toys & Games",
+        "Pet Supplies",
+        "Tools & Home Improvement"
+      ],
+      "Pet Supplies": [
+        "Office Products",
+        "Sports & Outdoors",
+        "Automotive"
+      ],
+      "Sports & Outdoors": [
+        "Home & Kitchen",
+        "Pet Supplies",
+        "Office Products"
+      ],
+      "Tools & Home Improvement": [
+        "Office Products",
+        "Beauty & Personal Care",
+        "Automotive"
+      ],
+      "Toys & Games": [
+        "Office Products",
+        "Tools & Home Improvement",
+        "Sports & Outdoors"
+      ]
+    },
+    "lgbm_train_s": 18.8,
+    "bert_train_s": 66.9
+  },
+  "weak_label_quality_train": {
+    "coverage": 1.0,
+    "junk_precision": 0.9,
+    "junk_recall": 0.911,
+    "keep_recall": 0.956
+  },
+  "val": {
+    "rules_label_model (uses gold label)": {
+      "overall": {
+        "junk_precision": 0.8826,
+        "junk_recall": 0.9072,
+        "junk_f1": 0.8947,
+        "real_word_recall": 0.9501,
+        "n_words": 55800,
+        "n_junk": 16330
+      },
+      "level=clean": {
+        "junk_precision": 0.0,
+        "junk_recall": 0.0,
+        "junk_f1": 0.0,
+        "real_word_recall": 0.9488,
+        "n_words": 12847,
+        "n_junk": 0
+      },
+      "level=light": {
+        "junk_precision": 0.7731,
+        "junk_recall": 0.7396,
+        "junk_f1": 0.756,
+        "real_word_recall": 0.9542,
+        "n_words": 10043,
+        "n_junk": 1751
+      },
+      "level=heavy": {
+        "junk_precision": 0.9354,
+        "junk_recall": 0.9274,
+        "junk_f1": 0.9314,
+        "real_word_recall": 0.9491,
+        "n_words": 32910,
+        "n_junk": 14579
+      },
+      "type=inline": {
+        "junk_precision": 0.9145,
+        "junk_recall": 0.8469,
+        "junk_f1": 0.8794,
+        "real_word_recall": 0.9555,
+        "n_words": 19653,
+        "n_junk": 7073
+      },
+      "type=end_list": {
+        "junk_precision": 0.9386,
+        "junk_recall": 0.9586,
+        "junk_f1": 0.9485,
+        "real_word_recall": 0.9498,
+        "n_words": 17909,
+        "n_junk": 7963
+      },
+      "type=tags": {
+        "junk_precision": 0.9383,
+        "junk_recall": 0.9575,
+        "junk_f1": 0.9478,
+        "real_word_recall": 0.9461,
+        "n_words": 13258,
+        "n_junk": 6116
+      },
+      "type=category_claim": {
+        "junk_precision": 0.9451,
+        "junk_recall": 0.9658,
+        "junk_f1": 0.9553,
+        "real_word_recall": 0.9544,
+        "n_words": 10931,
+        "n_junk": 4906
+      },
+      "type=repeat": {
+        "junk_precision": 0.9079,
+        "junk_recall": 0.9096,
+        "junk_f1": 0.9088,
+        "real_word_recall": 0.945,
+        "n_words": 5659,
+        "n_junk": 2114
+      },
+      "type=gift": {
+        "junk_precision": 0.9098,
+        "junk_recall": 0.7315,
+        "junk_f1": 0.811,
+        "real_word_recall": 0.9549,
+        "n_words": 6219,
+        "n_junk": 2384
+      },
+      "type=boilerplate": {
+        "junk_precision": 0.8881,
+        "junk_recall": 0.8894,
+        "junk_f1": 0.8887,
+        "real_word_recall": 0.9691,
+        "n_words": 9701,
+        "n_junk": 2097
+      },
+      "thresholds": {
+        "0.3": {
+          "junk_precision": 0.8826,
+          "junk_recall": 0.9072,
+          "junk_f1": 0.8947,
+          "real_word_recall": 0.9501,
+          "n_words": 55800,
+          "n_junk": 16330
+        },
+        "0.5": {
+          "junk_precision": 0.8826,
+          "junk_recall": 0.9072,
+          "junk_f1": 0.8947,
+          "real_word_recall": 0.9501,
+          "n_words": 55800,
+          "n_junk": 16330
+        },
+        "0.7": {
+          "junk_precision": 0.8826,
+          "junk_recall": 0.9072,
+          "junk_f1": 0.8947,
+          "real_word_recall": 0.9501,
+          "n_words": 55800,
+          "n_junk": 16330
+        },
+        "0.9": {
+          "junk_precision": 0.8826,
+          "junk_recall": 0.9072,
+          "junk_f1": 0.8947,
+          "real_word_recall": 0.9501,
+          "n_words": 55800,
+          "n_junk": 16330
+        }
+      }
+    },
+    "lgbm": {
+      "overall": {
+        "junk_precision": 0.8934,
+        "junk_recall": 0.8934,
+        "junk_f1": 0.8934,
+        "real_word_recall": 0.9559,
+        "n_words": 55800,
+        "n_junk": 16330
+      },
+      "level=clean": {
+        "junk_precision": 0.0,
+        "junk_recall": 0.0,
+        "junk_f1": 0.0,
+        "real_word_recall": 0.9586,
+        "n_words": 12847,
+        "n_junk": 0
+      },
+      "level=light": {
+        "junk_precision": 0.7759,
+        "junk_recall": 0.6979,
+        "junk_f1": 0.7348,
+        "real_word_recall": 0.9574,
+        "n_words": 10043,
+        "n_junk": 1751
+      },
+      "level=heavy": {
+        "junk_precision": 0.9398,
+        "junk_recall": 0.9169,
+        "junk_f1": 0.9282,
+        "real_word_recall": 0.9533,
+        "n_words": 32910,
+        "n_junk": 14579
+      },
+      "type=inline": {
+        "junk_precision": 0.9173,
+        "junk_recall": 0.8168,
+        "junk_f1": 0.8641,
+        "real_word_recall": 0.9586,
+        "n_words": 19653,
+        "n_junk": 7073
+      },
+      "type=end_list": {
+        "junk_precision": 0.9451,
+        "junk_recall": 0.954,
+        "junk_f1": 0.9496,
+        "real_word_recall": 0.9557,
+        "n_words": 17909,
+        "n_junk": 7963
+      },
+      "type=tags": {
+        "junk_precision": 0.9413,
+        "junk_recall": 0.9487,
+        "junk_f1": 0.945,
+        "real_word_recall": 0.9493,
+        "n_words": 13258,
+        "n_junk": 6116
+      },
+      "type=category_claim": {
+        "junk_precision": 0.9451,
+        "junk_recall": 0.9615,
+        "junk_f1": 0.9532,
+        "real_word_recall": 0.9545,
+        "n_words": 10931,
+        "n_junk": 4906
+      },
+      "type=repeat": {
+        "junk_precision": 0.9125,
+        "junk_recall": 0.8884,
+        "junk_f1": 0.9003,
+        "real_word_recall": 0.9492,
+        "n_words": 5659,
+        "n_junk": 2114
+      },
+      "type=gift": {
+        "junk_precision": 0.9037,
+        "junk_recall": 0.7127,
+        "junk_f1": 0.7969,
+        "real_word_recall": 0.9528,
+        "n_words": 6219,
+        "n_junk": 2384
+      },
+      "type=boilerplate": {
+        "junk_precision": 0.8897,
+        "junk_recall": 0.8774,
+        "junk_f1": 0.8836,
+        "real_word_recall": 0.97,
+        "n_words": 9701,
+        "n_junk": 2097
+      },
+      "thresholds": {
+        "0.3": {
+          "junk_precision": 0.8689,
+          "junk_recall": 0.9031,
+          "junk_f1": 0.8856,
+          "real_word_recall": 0.9436,
+          "n_words": 55800,
+          "n_junk": 16330
+        },
+        "0.5": {
+          "junk_precision": 0.8934,
+          "junk_recall": 0.8934,
+          "junk_f1": 0.8934,
+          "real_word_recall": 0.9559,
+          "n_words": 55800,
+          "n_junk": 16330
+        },
+        "0.7": {
+          "junk_precision": 0.9131,
+          "junk_recall": 0.8832,
+          "junk_f1": 0.8979,
+          "real_word_recall": 0.9652,
+          "n_words": 55800,
+          "n_junk": 16330
+        },
+        "0.9": {
+          "junk_precision": 0.9363,
+          "junk_recall": 0.8671,
+          "junk_f1": 0.9004,
+          "real_word_recall": 0.9756,
+          "n_words": 55800,
+          "n_junk": 16330
+        }
+      }
+    },
+    "bert": {
+      "overall": {
+        "junk_precision": 0.9051,
+        "junk_recall": 0.9246,
+        "junk_f1": 0.9147,
+        "real_word_recall": 0.9599,
+        "n_words": 55800,
+        "n_junk": 16330
+      },
+      "level=clean": {
+        "junk_precision": 0.0,
+        "junk_recall": 0.0,
+        "junk_f1": 0.0,
+        "real_word_recall": 0.9625,
+        "n_words": 12847,
+        "n_junk": 0
+      },
+      "level=light": {
+        "junk_precision": 0.8285,
+        "junk_recall": 0.7893,
+        "junk_f1": 0.8084,
+        "real_word_recall": 0.9655,
+        "n_words": 10043,
+        "n_junk": 1751
+      },
+      "level=heavy": {
+        "junk_precision": 0.9439,
+        "junk_recall": 0.9408,
+        "junk_f1": 0.9424,
+        "real_word_recall": 0.9555,
+        "n_words": 32910,
+        "n_junk": 14579
+      },
+      "type=inline": {
+        "junk_precision": 0.9218,
+        "junk_recall": 0.8654,
+        "junk_f1": 0.8927,
+        "real_word_recall": 0.9587,
+        "n_words": 19653,
+        "n_junk": 7073
+      },
+      "type=end_list": {
+        "junk_precision": 0.9523,
+        "junk_recall": 0.9743,
+        "junk_f1": 0.9631,
+        "real_word_recall": 0.9609,
+        "n_words": 17909,
+        "n_junk": 7963
+      },
+      "type=tags": {
+        "junk_precision": 0.9518,
+        "junk_recall": 0.9622,
+        "junk_f1": 0.957,
+        "real_word_recall": 0.9583,
+        "n_words": 13258,
+        "n_junk": 6116
+      },
+      "type=category_claim": {
+        "junk_precision": 0.9499,
+        "junk_recall": 0.9812,
+        "junk_f1": 0.9653,
+        "real_word_recall": 0.9578,
+        "n_words": 10931,
+        "n_junk": 4906
+      },
+      "type=repeat": {
+        "junk_precision": 0.9316,
+        "junk_recall": 0.9272,
+        "junk_f1": 0.9294,
+        "real_word_recall": 0.9594,
+        "n_words": 5659,
+        "n_junk": 2114
+      },
+      "type=gift": {
+        "junk_precision": 0.9221,
+        "junk_recall": 0.7601,
+        "junk_f1": 0.8333,
+        "real_word_recall": 0.9601,
+        "n_words": 6219,
+        "n_junk": 2384
+      },
+      "type=boilerplate": {
+        "junk_precision": 0.9112,
+        "junk_recall": 0.9294,
+        "junk_f1": 0.9202,
+        "real_word_recall": 0.975,
+        "n_words": 9701,
+        "n_junk": 2097
+      },
+      "thresholds": {
+        "0.3": {
+          "junk_precision": 0.9002,
+          "junk_recall": 0.9517,
+          "junk_f1": 0.9252,
+          "real_word_recall": 0.9563,
+          "n_words": 55800,
+          "n_junk": 16330
+        },
+        "0.5": {
+          "junk_precision": 0.9051,
+          "junk_recall": 0.9246,
+          "junk_f1": 0.9147,
+          "real_word_recall": 0.9599,
+          "n_words": 55800,
+          "n_junk": 16330
+        },
+        "0.7": {
+          "junk_precision": 0.9118,
+          "junk_recall": 0.8994,
+          "junk_f1": 0.9056,
+          "real_word_recall": 0.964,
+          "n_words": 55800,
+          "n_junk": 16330
+        },
+        "0.9": {
+          "junk_precision": 0.9249,
+          "junk_recall": 0.867,
+          "junk_f1": 0.895,
+          "real_word_recall": 0.9709,
+          "n_words": 55800,
+          "n_junk": 16330
+        }
+      }
+    }
+  },
+  "train_oof": {
+    "lgbm": {
+      "overall": {
+        "junk_precision": 0.8721,
+        "junk_recall": 0.8932,
+        "junk_f1": 0.8825,
+        "real_word_recall": 0.9542,
+        "n_words": 250435,
+        "n_junk": 64913
+      },
+      "level=clean": {
+        "junk_precision": 0.0,
+        "junk_recall": 0.0,
+        "junk_f1": 0.0,
+        "real_word_recall": 0.9547,
+        "n_words": 84483,
+        "n_junk": 0
+      },
+      "level=light": {
+        "junk_precision": 0.7627,
+        "junk_recall": 0.6637,
+        "junk_f1": 0.7097,
+        "real_word_recall": 0.9594,
+        "n_words": 38063,
+        "n_junk": 6256
+      },
+      "level=heavy": {
+        "junk_precision": 0.9409,
+        "junk_recall": 0.9177,
+        "junk_f1": 0.9291,
+        "real_word_recall": 0.9511,
+        "n_words": 127889,
+        "n_junk": 58657
+      },
+      "type=inline": {
+        "junk_precision": 0.9174,
+        "junk_recall": 0.82,
+        "junk_f1": 0.866,
+        "real_word_recall": 0.9561,
+        "n_words": 74853,
+        "n_junk": 27917
+      },
+      "type=end_list": {
+        "junk_precision": 0.9498,
+        "junk_recall": 0.9395,
+        "junk_f1": 0.9446,
+        "real_word_recall": 0.9563,
+        "n_words": 67148,
+        "n_junk": 31405
+      },
+      "type=tags": {
+        "junk_precision": 0.9457,
+        "junk_recall": 0.9589,
+        "junk_f1": 0.9522,
+        "real_word_recall": 0.9518,
+        "n_words": 58692,
+        "n_junk": 27383
+      },
+      "type=category_claim": {
+        "junk_precision": 0.9531,
+        "junk_recall": 0.9681,
+        "junk_f1": 0.9605,
+        "real_word_recall": 0.9546,
+        "n_words": 43554,
+        "n_junk": 21248
+      },
+      "type=repeat": {
+        "junk_precision": 0.911,
+        "junk_recall": 0.8593,
+        "junk_f1": 0.8844,
+        "real_word_recall": 0.9526,
+        "n_words": 21316,
+        "n_junk": 7699
+      },
+      "type=gift": {
+        "junk_precision": 0.8882,
+        "junk_recall": 0.7212,
+        "junk_f1": 0.7961,
+        "real_word_recall": 0.9452,
+        "n_words": 20836,
+        "n_junk": 7842
+      },
+      "type=boilerplate": {
+        "junk_precision": 0.8544,
+        "junk_recall": 0.8833,
+        "junk_f1": 0.8686,
+        "real_word_recall": 0.9709,
+        "n_words": 46729,
+        "n_junk": 7566
+      },
+      "thresholds": {
+        "0.3": {
+          "junk_precision": 0.8523,
+          "junk_recall": 0.8998,
+          "junk_f1": 0.8754,
+          "real_word_recall": 0.9454,
+          "n_words": 250435,
+          "n_junk": 64913
+        },
+        "0.5": {
+          "junk_precision": 0.8721,
+          "junk_recall": 0.8932,
+          "junk_f1": 0.8825,
+          "real_word_recall": 0.9542,
+          "n_words": 250435,
+          "n_junk": 64913
+        },
+        "0.7": {
+          "junk_precision": 0.8886,
+          "junk_recall": 0.886,
+          "junk_f1": 0.8873,
+          "real_word_recall": 0.9611,
+          "n_words": 250435,
+          "n_junk": 64913
+        },
+        "0.9": {
+          "junk_precision": 0.9149,
+          "junk_recall": 0.8712,
+          "junk_f1": 0.8925,
+          "real_word_recall": 0.9717,
+          "n_words": 250435,
+          "n_junk": 64913
+        }
+      }
+    },
+    "bert": {
+      "overall": {
+        "junk_precision": 0.9086,
+        "junk_recall": 0.9252,
+        "junk_f1": 0.9169,
+        "real_word_recall": 0.9674,
+        "n_words": 250435,
+        "n_junk": 64913
+      },
+      "level=clean": {
+        "junk_precision": 0.0,
+        "junk_recall": 0.0,
+        "junk_f1": 0.0,
+        "real_word_recall": 0.9717,
+        "n_words": 84483,
+        "n_junk": 0
+      },
+      "level=light": {
+        "junk_precision": 0.8299,
+        "junk_recall": 0.7128,
+        "junk_f1": 0.7669,
+        "real_word_recall": 0.9713,
+        "n_words": 38063,
+        "n_junk": 6256
+      },
+      "level=heavy": {
+        "junk_precision": 0.9531,
+        "junk_recall": 0.9479,
+        "junk_f1": 0.9505,
+        "real_word_recall": 0.9605,
+        "n_words": 127889,
+        "n_junk": 58657
+      },
+      "type=inline": {
+        "junk_precision": 0.931,
+        "junk_recall": 0.8667,
+        "junk_f1": 0.8977,
+        "real_word_recall": 0.9618,
+        "n_words": 74853,
+        "n_junk": 27917
+      },
+      "type=end_list": {
+        "junk_precision": 0.9607,
+        "junk_recall": 0.9762,
+        "junk_f1": 0.9684,
+        "real_word_recall": 0.9649,
+        "n_words": 67148,
+        "n_junk": 31405
+      },
+      "type=tags": {
+        "junk_precision": 0.9557,
+        "junk_recall": 0.9777,
+        "junk_f1": 0.9665,
+        "real_word_recall": 0.9603,
+        "n_words": 58692,
+        "n_junk": 27383
+      },
+      "type=category_claim": {
+        "junk_precision": 0.9646,
+        "junk_recall": 0.98,
+        "junk_f1": 0.9722,
+        "real_word_recall": 0.9657,
+        "n_words": 43554,
+        "n_junk": 21248
+      },
+      "type=repeat": {
+        "junk_precision": 0.9364,
+        "junk_recall": 0.9153,
+        "junk_f1": 0.9257,
+        "real_word_recall": 0.9648,
+        "n_words": 21316,
+        "n_junk": 7699
+      },
+      "type=gift": {
+        "junk_precision": 0.9201,
+        "junk_recall": 0.7666,
+        "junk_f1": 0.8364,
+        "real_word_recall": 0.9598,
+        "n_words": 20836,
+        "n_junk": 7842
+      },
+      "type=boilerplate": {
+        "junk_precision": 0.9205,
+        "junk_recall": 0.9191,
+        "junk_f1": 0.9198,
+        "real_word_recall": 0.9847,
+        "n_words": 46729,
+        "n_junk": 7566
+      },
+      "thresholds": {
+        "0.3": {
+          "junk_precision": 0.8867,
+          "junk_recall": 0.9479,
+          "junk_f1": 0.9163,
+          "real_word_recall": 0.9576,
+          "n_words": 250435,
+          "n_junk": 64913
+        },
+        "0.5": {
+          "junk_precision": 0.9086,
+          "junk_recall": 0.9252,
+          "junk_f1": 0.9169,
+          "real_word_recall": 0.9674,
+          "n_words": 250435,
+          "n_junk": 64913
+        },
+        "0.7": {
+          "junk_precision": 0.9318,
+          "junk_recall": 0.8968,
+          "junk_f1": 0.914,
+          "real_word_recall": 0.977,
+          "n_words": 250435,
+          "n_junk": 64913
+        },
+        "0.9": {
+          "junk_precision": 0.969,
+          "junk_recall": 0.8513,
+          "junk_f1": 0.9063,
+          "real_word_recall": 0.9905,
+          "n_words": 250435,
+          "n_junk": 64913
+        }
+      }
+    }
+  },
+  "latency_ms": {
+    "bert_single_item_gpu": 9.15,
+    "bert_batched_gpu": 2.17
+  },
+  "real_word_recall_below_min": {
+    "lgbm": false,
+    "bert": false
+  }
+}

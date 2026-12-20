@@ -1,0 +1,122 @@
+seed: 42
+
+data:
+  path: data/products.csv
+  format: csv
+  # Column names: used everywhere (code, configs, reports). Never hard-code them in src/.
+  id_col: item_id
+  title_col: product_title
+  desc_col: product_desc
+  label_col: product_cat
+  timestamp_col: listing_date        # set to null to fall back to a stratified random split
+  # Ground-truth columns that exist only because the data is synthetic.
+  # They are NEVER model inputs; they are used only to score the junk tagger / weak rules.
+  gt_cols: [gt_junk_spans, gt_stuff_types]
+
+synthetic:
+  n_rows: 4000
+  vague_title_rate: 0.30            # titles that do not name the product (description needed)
+  shared_brand_rate: 0.35           # brands that sell across categories (no category signal)
+  heavy_rate: 0.50                  # share of stuffed listings with heavy stuffing (25-50 keywords)
+  competing_rate: 0.80              # share of stuffed listings copying from competing categories
+  start_date: "2024-01-01"
+  end_date: "2025-12-31"
+  stuff_rate_start: 0.45            # share of listings with injected stuffing at start_date
+  stuff_rate_end: 0.75              # ... rising linearly to this at end_date (spam drifts over time)
+  near_dup_rate: 0.03
+
+split:
+  val_frac: 0.15
+  test_frac: 0.15
+  splits_path: data/splits.csv
+
+eda:
+  n_examples: 20
+  min_word_count: 3                  # min train-title count for a word to get a category distribution
+  foreign_p_label_max: 0.15          # word is "foreign" if p(label | word) below this ...
+  foreign_p_top_min: 0.60            # ... and some other category has p(cat | word) above this
+  rule_thresholds:                   # weak-rule cut-offs (also reused as Step 2 labeling functions)
+    list_share: 0.20
+    rep_bigram: 0.05
+    foreign_share: 0.25
+    tail_sim: 0.15
+    min_votes: 1
+  report_path: reports/eda.md
+  scores_path: reports/eda_scores.csv
+  metrics_path: reports/eda_metrics.json
+
+weak_labels:
+  clean_frac: 0.20                   # cleanest share of TRAIN descriptions used for synthetic injection
+  injections_per_clean: 3            # injected variants per clean description
+  prior_junk: 0.20                   # label-model prior p(junk) for a word
+  keep_below: 0.30                   # weak label kept as KEEP if p(junk) <= this ...
+  junk_above: 0.70                   # ... as JUNK if >= this; words in between are ignored in training
+  weak_weight: 0.5                   # training weight of rule-derived labels relative to injected ones
+  desc_vocab_clean_frac: 0.30        # cleanest share of train descriptions used for desc word-category stats
+  llm:
+    enabled: false                   # project decision: no LLM labels
+
+tagger:
+  main: bert                         # model used to write cleaned descriptions: bert | lgbm
+  threshold: 0.5                     # p(junk) >= threshold -> word removed
+  min_real_word_recall: 0.95         # flag if real-word recall drops below this
+  oof_folds: 2                       # out-of-fold predictions for TRAIN rows (used by Step 4)
+  artifacts_dir: artifacts/tagger
+  cleaned_path: data/products_cleaned.csv
+  report_path: reports/tagger.md
+  metrics_path: reports/tagger_metrics.json
+  lgbm:
+    n_estimators: 400
+    learning_rate: 0.05
+    num_leaves: 63
+    min_child_samples: 20
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.8
+  bert:
+    model_name: distilbert/distilbert-base-uncased
+    max_length: 384
+    chunk_words: 220
+    max_title_words: 40
+    epochs: 3
+    batch_size: 16
+    lr: 5.0e-5
+    junk_class_weight: 1.0
+
+embed:
+  model_name: Qwen/Qwen3-Embedding-0.6B   # one frozen model for every setup
+  batch_size: 128
+  max_seq_length: 512
+  chunk_words: 16                    # description chunk size for C and D pooling
+  cache_dir: artifacts/emb_cache
+
+classifier:
+  hidden: 512
+  dropout: 0.3
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  epochs: 80
+  batch_size: 128
+  patience: 8
+  seeds: [42, 43, 44]
+  pad_frac: 0.30                     # extra TRAIN copies with synthetic padding (tagger-processed for D)
+  drop_desc_frac: 0.20               # TRAIN rows whose description is dropped
+  filter_taus: [0.3, 0.4, 0.5, 0.6]  # setup C title-similarity cutoffs, chosen on VAL
+  heavy_min: 0.25                    # stuffing level: heavy if >= this share of words are junk
+  artifacts_dir: artifacts/classifier
+  report_path: reports/comparison.md
+  metrics_path: reports/comparison_metrics.json
+
+cross_encoder:                       # Step 5a: end-to-end fine-tuned single model, compared against D
+  model_name: distilbert/distilbert-base-uncased
+  max_length: 384
+  epochs: 4
+  batch_size: 32
+  lr: 5.0e-5
+  seeds: [42, 43, 44]
+
+routing:                             # Step 5b: confidence threshold routing to human review (no LLM)
+  target_accuracy: 0.99              # tau = lowest confidence cutoff whose VAL accuracy on covered items >= this
+  report_path: reports/stretch.md
+  metrics_path: reports/stretch_metrics.json
+  plot_path: reports/coverage_accuracy.png

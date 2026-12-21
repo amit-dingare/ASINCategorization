@@ -4,6 +4,10 @@ TRAIN rows get out-of-fold predictions (the tagger that cleans a row never train
 can train on tagger-processed text. VAL rows are cleaned by the full-train tagger and used for
 evaluation against the synthetic ground truth. The TEST split is not loaded.
 
+Real data has no ground-truth junk columns (`data.gt_cols`). Then the taggers are still trained and
+the cleaned descriptions still written, but the GT-based scoring (tagger metrics, weak-label quality,
+stuffing levels) is skipped and the report says so.
+
 Outputs: artifacts/tagger/{lgbm.txt, bert/}, data/products_cleaned.csv, reports/tagger.md,
          reports/tagger_metrics.json
 Usage:   python scripts/train_tagger.py [--config configs/default.yaml]
@@ -102,8 +106,13 @@ def main():
 
     df = load_split(load_data(cfg), cfg, ("train", "val")).reset_index(drop=True)
     df["product_desc_raw"] = df[D]
-    df["gt_ratio"] = [gt_junk_ratio(r, s) for r, s in zip(df[D], df["gt_junk_spans"])]
-    df["level"] = df["gt_ratio"].map(level_of)
+    has_gt = all(c in df for c in d.get("gt_cols", []))
+    if has_gt:
+        df["gt_ratio"] = [gt_junk_ratio(r, s) for r, s in zip(df[D], df["gt_junk_spans"])]
+        df["level"] = df["gt_ratio"].map(level_of)
+    else:
+        print("No ground-truth junk columns found: training without GT-based evaluation.", flush=True)
+        df["level"] = "unknown"
     train = df[df.split == "train"].reset_index(drop=True)
     val = df[df.split == "val"].reset_index(drop=True)
 
@@ -133,13 +142,16 @@ def main():
 
     # weak-label quality on train (vs GT) and the rule label model applied to VAL (it uses the gold label)
     examples, vocab = stats.pop("examples"), stats.pop("vocab")
-    lq = label_quality(examples, gt_lookup(train, ID))
+    lq = label_quality(examples, gt_lookup(train, ID)) if has_gt else None
     lm = LabelModel(weights={k2: v for k2, v in stats["lf_weights"].items()},
                     prior_logit=float(np.log(cfg["weak_labels"]["prior_junk"] / (1 - cfg["weak_labels"]["prior_junk"]))))
     val_rules = [lm.predict_proba(labelling_functions(r, t, y, vocab)) for r, t, y in zip(val[D], val[T], val[Y])]
 
-    m_val = evaluate(val, {"rules_label_model (uses gold label)": val_rules, "lgbm": val_l, "bert": val_b}, thr)
-    m_oof = evaluate(train, {"lgbm": oof_l, "bert": oof_b}, thr)
+    if has_gt:
+        m_val = evaluate(val, {"rules_label_model (uses gold label)": val_rules, "lgbm": val_l, "bert": val_b}, thr)
+        m_oof = evaluate(train, {"lgbm": oof_l, "bert": oof_b}, thr)
+    else:
+        m_val, m_oof = {}, {}
 
     # ---- latency (GPU, single item and batched)
     sample = list(zip(val[D], val[T]))[:200]
@@ -167,13 +179,13 @@ def main():
 
     # ---- report
     flag = {}
-    for name in ("lgbm", "bert"):
+    for name in ("lgbm", "bert") if has_gt else ():
         rr = m_val[name]["overall"]["real_word_recall"]
         flag[name] = rr < tc["min_real_word_recall"]
     metrics = {"run_at": datetime.now().isoformat(timespec="seconds"), "config": cfg, "labels": stats,
                "weak_label_quality_train": lq, "val": m_val, "train_oof": m_oof,
                "latency_ms": {"bert_single_item_gpu": round(lat_single, 2), "bert_batched_gpu": round(lat_batch, 2)},
-               "real_word_recall_below_min": flag}
+               "real_word_recall_below_min": flag, "has_ground_truth": has_gt}
     save_json(metrics, tc["metrics_path"])
 
     keys = ["overall", "level=clean", "level=light", "level=heavy", "type=inline", "type=end_list", "type=tags",
@@ -189,29 +201,40 @@ def main():
          "on the injected set. Words the label model is unsure about (0.3 < p < 0.7) are left out of training.",
          "- Learnt competing categories: " + "; ".join(f"{c} → {', '.join(v)}" for c, v in stats["competing_learnt"].items()),
          f"- Rule weights (log-odds): {stats['lf_weights']}",
-         f"- Weak-label quality on train vs ground truth: {lq}\n",
-         "## Junk tagger on VAL (Step 3)\n",
-         "Real-word recall is the share of genuine product words that survive cleaning; target ≥ "
-         f"{tc['min_real_word_recall']}.\n"]
-    for name in ("bert", "lgbm", "rules_label_model (uses gold label)"):
-        L.append(f"### {name}{'  ⚠ real-word recall below target' if flag.get(name) else ''}\n")
-        L.append(md_metrics(m_val[name], keys) + "\n")
-    L.append("Threshold sweep (BERT, val overall):\n")
-    L.append(md_metrics(m_val["bert"]["thresholds"], ["0.3", "0.5", "0.7", "0.9"]) + "\n")
-    L.append("Out-of-fold on train (these predictions produce the cleaned train text for Step 4):\n")
-    L.append(md_metrics(m_oof["bert"], ["overall", "level=heavy", "type=inline"]) + "\n")
+         f"- Weak-label quality on train vs ground truth: {lq if has_gt else 'n/a (no ground-truth junk columns)'}\n",
+         "## Junk tagger on VAL (Step 3)\n"]
+    if has_gt:
+        L.append("Real-word recall is the share of genuine product words that survive cleaning; target ≥ "
+                 f"{tc['min_real_word_recall']}.\n")
+        for name in ("bert", "lgbm", "rules_label_model (uses gold label)"):
+            L.append(f"### {name}{'  ⚠ real-word recall below target' if flag.get(name) else ''}\n")
+            L.append(md_metrics(m_val[name], keys) + "\n")
+        L.append("Threshold sweep (BERT, val overall):\n")
+        L.append(md_metrics(m_val["bert"]["thresholds"], ["0.3", "0.5", "0.7", "0.9"]) + "\n")
+        L.append("Out-of-fold on train (these predictions produce the cleaned train text for Step 4):\n")
+        L.append(md_metrics(m_oof["bert"], ["overall", "level=heavy", "type=inline"]) + "\n")
+    else:
+        L.append("Not scored: this dataset has no ground-truth junk columns "
+                 f"({', '.join(d.get('gt_cols', []))}). To measure the tagger on real data, hand-label the junk "
+                 "words of a sample of val listings and add them in that format.\n")
+        L.append(f"Predicted junk ratio, val: mean {cleaned.loc[cleaned.split == 'val', 'pred_junk_ratio'].mean():.3f}.\n")
     L.append(f"Latency (BERT, {torch_device()}): {lat_single:.1f} ms per item one at a time, {lat_batch:.1f} ms per item batched. "
              f"Training time: LightGBM {stats['lgbm_train_s']}s ({stats.get('lgbm_device', 'cpu').upper()}), BERT {stats['bert_train_s']}s on full train.\n")
-    L.append("## Example cleaned descriptions (val, heavy stuffing)\n")
     vv = cleaned[cleaned.split == "val"].merge(val[[ID, "level"]], on=ID)
-    for _, r in vv[vv.level == "heavy"].head(6).iterrows():
+    if has_gt:
+        L.append("## Example cleaned descriptions (val, heavy stuffing)\n")
+        ex = vv[vv.level == "heavy"].head(6)
+    else:
+        L.append("## Example cleaned descriptions (val, highest predicted junk ratio)\n")
+        ex = vv.sort_values("pred_junk_ratio", ascending=False).head(6)
+    for _, r in ex.iterrows():
         before = strip_html(r[D])
         L.append(f"**[{r[Y]}] {r[T]}** (pred junk ratio {r['pred_junk_ratio']:.0%})  \n"
                  f"- before: {before[:700]}{' …' if len(before) > 700 else ''}  \n"
                  f"- after: {r['product_desc_clean'][:700]}\n")
     resolve(tc["report_path"]).write_text("\n".join(L), encoding="utf-8")
 
-    for name in ("bert", "lgbm", "rules_label_model (uses gold label)"):
+    for name in ("bert", "lgbm", "rules_label_model (uses gold label)") if has_gt else ():
         o = m_val[name]["overall"]
         print(f"VAL {name:38s} junk P {o['junk_precision']:.3f} R {o['junk_recall']:.3f} F1 {o['junk_f1']:.3f} "
               f"real-word recall {o['real_word_recall']:.3f}")

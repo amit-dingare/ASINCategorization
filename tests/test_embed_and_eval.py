@@ -60,6 +60,15 @@ def test_summarize_and_confusion_and_bootstrap():
     assert b["diff"] == 0.25 and b["ci95"][0] <= 0.25 <= b["ci95"][1]
 
 
+def test_eval_without_ground_truth_levels():
+    # real data: every row's stuffing level is "unknown", so the heavy slice is empty
+    y = np.array(["a", "b", "a"])
+    s = summarize(y, y, np.array(["unknown"] * 3))
+    assert s["accuracy"] == 1.0 and s["n_heavy"] == 0 and np.isnan(s["acc_heavy"])
+    b = paired_bootstrap(np.array([]), np.array([]))
+    assert np.isnan(b["diff"]) and all(np.isnan(b["ci95"]))
+
+
 def test_coverage_curve_and_tau_selection():
     from evaluate import choose_tau, coverage_curve, routed
     conf = np.array([0.99, 0.95, 0.9, 0.6, 0.5])

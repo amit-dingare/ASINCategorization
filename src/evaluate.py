@@ -30,7 +30,13 @@ def confused_pairs(y: np.ndarray, pred: np.ndarray, k: int = 10) -> list[tuple[s
 
 
 def paired_bootstrap(correct_a: np.ndarray, correct_b: np.ndarray, n: int = 2000, seed: int = 0) -> dict:
-    """Accuracy difference a - b with a 95% paired-bootstrap interval."""
+    """Accuracy difference a - b with a 95% paired-bootstrap interval.
+
+    Returns NaNs for an empty slice (e.g. the "heavy" subset on real data, which has no
+    ground-truth stuffing level), instead of failing.
+    """
+    if len(correct_a) == 0:
+        return {"diff": float("nan"), "ci95": [float("nan"), float("nan")]}
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(correct_a), size=(n, len(correct_a)))
     diffs = correct_a[idx].mean(1) - correct_b[idx].mean(1)

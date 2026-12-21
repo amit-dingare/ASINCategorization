@@ -461,6 +461,13 @@ uv run python scripts/predict.py --title "Fretline Nova 831 – Black" --desc "<
 
 For a CSV: `--input new_items.csv --output predictions.csv`.
 
+**Retraining on real data.** Point `data.path` and the column names in `configs/default.yaml` at your
+file; categories are taken from the data, so any number and any names work. Real data has no
+`gt_junk_spans` / `gt_stuff_types` answer key: the scripts detect that, still train everything, and
+skip only the answer-key scoring (tagger precision/recall, weak-label quality, per-stuffing-level
+accuracy, which show as n/a or NaN). Without a listing date, set `data.timestamp_col: null` for a
+stratified random split.
+
 Full details for each step: `reports/eda.md`, `reports/tagger.md`, `reports/comparison.md`, `reports/stretch.md`.
 
 ## Layout
